@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../services/cloudinary_service.dart';
 import '../services/auth_service.dart';
@@ -72,15 +72,16 @@ class _RecipeStepEditorScreenState extends State<RecipeStepEditorScreen> {
   Future<void> _pickImageForStep(int index) async {
     if (!_authService.isAdmin) return;
 
-    final file = await _cloudinaryService.pickImage();
-    if (file == null) return;
+    final xfile = await _cloudinaryService.pickImage();
+    if (xfile == null) return;
 
+    final bytes = await xfile.readAsBytes();
     setState(() {
-      _stepsList[index]['imageFile'] = file;
+      _stepsList[index]['imageBytes'] = bytes;
       _stepsList[index]['isUploading'] = true;
     });
 
-    final url = await _cloudinaryService.uploadImageWithApiKey(file, folderName: "unatoto_recipe_steps");
+    final url = await _cloudinaryService.uploadImageWithApiKey(xfile, folderName: "unatoto_recipe_steps");
 
     setState(() {
       _stepsList[index]['isUploading'] = false;
@@ -182,7 +183,7 @@ class _RecipeStepEditorScreenState extends State<RecipeStepEditorScreen> {
               itemBuilder: (context, index) {
                 final step = _stepsList[index];
                 final stepNum = index + 1;
-                final File? imageFile = step['imageFile'];
+                final Uint8List? imageBytes = step['imageBytes'];
                 final String imageUrl = step['imageUrl'];
                 final bool isUploading = step['isUploading'];
                 final bool showProTip = step['showProTip'];
@@ -239,10 +240,10 @@ class _RecipeStepEditorScreenState extends State<RecipeStepEditorScreen> {
                           ),
                           child: isUploading
                               ? const Center(child: CircularProgressIndicator(color: primaryColor))
-                              : imageFile != null
+                              : imageBytes != null
                                   ? ClipRRect(
                                       borderRadius: BorderRadius.circular(16),
-                                      child: Image.file(imageFile, fit: BoxFit.cover),
+                                      child: Image.memory(imageBytes, fit: BoxFit.cover),
                                     )
                                   : imageUrl.isNotEmpty
                                       ? ClipRRect(

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../services/dish_service.dart';
 import '../services/area_service.dart';
@@ -649,7 +649,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final unitController = TextEditingController(text: item.unit);
     final weightController = TextEditingController(text: item.weight);
 
-    File? newImageFile;
+    Uint8List? newImageBytes;
     String? newImageUrl = item.image;
     bool isUploading = false;
     bool isSaving = false;
@@ -660,16 +660,17 @@ class _HomeScreenState extends State<HomeScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             Future<void> pickNewImage() async {
-              final file = await _cloudinaryService.pickImage();
-              if (file == null) return;
+              final xfile = await _cloudinaryService.pickImage();
+              if (xfile == null) return;
 
+              final bytes = await xfile.readAsBytes();
               setDialogState(() {
-                newImageFile = file;
+                newImageBytes = bytes;
                 isUploading = true;
               });
 
               final url = await _cloudinaryService.uploadImageWithApiKey(
-                file,
+                xfile,
                 folderName: "unatoto_ingredients",
               );
 
@@ -707,11 +708,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   color: primaryColor,
                                 ),
                               )
-                            : newImageFile != null
+                            : newImageBytes != null
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: Image.file(
-                                  newImageFile!,
+                                child: Image.memory(
+                                  newImageBytes!,
                                   fit: BoxFit.cover,
                                 ),
                               )

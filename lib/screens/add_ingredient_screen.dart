@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../services/cloudinary_service.dart';
 import '../services/ingredient_service.dart';
 
@@ -19,21 +20,22 @@ class _AddIngredientScreenState extends State<AddIngredientScreen> {
   final CloudinaryService _cloudinaryService = CloudinaryService();
   final IngredientService _ingredientService = IngredientService();
 
-  File? _selectedImageFile;
+  Uint8List? _selectedImageBytes;
   String? _uploadedImageUrl;
   bool _isUploading = false;
   bool _isSaving = false;
 
   Future<void> _pickAndUploadImage() async {
-    final file = await _cloudinaryService.pickImage();
-    if (file == null) return;
+    final xfile = await _cloudinaryService.pickImage();
+    if (xfile == null) return;
 
+    final bytes = await xfile.readAsBytes();
     setState(() {
-      _selectedImageFile = file;
+      _selectedImageBytes = bytes;
       _isUploading = true;
     });
 
-    final url = await _cloudinaryService.uploadImageWithApiKey(file, folderName: "unatoto_ingredients");
+    final url = await _cloudinaryService.uploadImageWithApiKey(xfile, folderName: "unatoto_ingredients");
 
     setState(() {
       _isUploading = false;
@@ -124,10 +126,10 @@ class _AddIngredientScreenState extends State<AddIngredientScreen> {
                             ],
                           ),
                         )
-                      : _selectedImageFile != null
+                      : _selectedImageBytes != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(16),
-                              child: Image.file(_selectedImageFile!, fit: BoxFit.cover),
+                              child: Image.memory(_selectedImageBytes!, fit: BoxFit.cover),
                             )
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,

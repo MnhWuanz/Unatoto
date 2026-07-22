@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../services/cloudinary_service.dart';
 import '../services/dish_service.dart';
 import '../services/area_service.dart';
@@ -27,7 +28,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
   final AreaService _areaService = AreaService();
   final IngredientService _ingredientService = IngredientService();
 
-  File? _selectedImageFile;
+  Uint8List? _selectedImageBytes;
   String? _uploadedImageUrl;
   bool _isUploading = false;
   bool _isSaving = false;
@@ -62,15 +63,16 @@ class _AddDishScreenState extends State<AddDishScreen> {
   }
 
   Future<void> _pickAndUploadImage() async {
-    final file = await _cloudinaryService.pickImage();
-    if (file == null) return;
+    final xfile = await _cloudinaryService.pickImage();
+    if (xfile == null) return;
 
+    final bytes = await xfile.readAsBytes();
     setState(() {
-      _selectedImageFile = file;
+      _selectedImageBytes = bytes;
       _isUploading = true;
     });
 
-    final url = await _cloudinaryService.uploadImageWithApiKey(file, folderName: "unatoto_dishes");
+    final url = await _cloudinaryService.uploadImageWithApiKey(xfile, folderName: "unatoto_dishes");
 
     setState(() {
       _isUploading = false;
@@ -359,10 +361,10 @@ class _AddDishScreenState extends State<AddDishScreen> {
                             ],
                           ),
                         )
-                      : _selectedImageFile != null
+                      : _selectedImageBytes != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(20),
-                              child: Image.file(_selectedImageFile!, fit: BoxFit.cover),
+                              child: Image.memory(_selectedImageBytes!, fit: BoxFit.cover),
                             )
                           : (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty)
                               ? ClipRRect(

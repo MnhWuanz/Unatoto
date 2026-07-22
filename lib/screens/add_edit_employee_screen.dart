@@ -76,14 +76,14 @@ class _AddEditEmployeeScreenState extends State<AddEditEmployeeScreen> {
   }
 
   Future<void> _pickAndUploadAvatar() async {
-    final file = await _cloudinaryService.pickImage();
-    if (file == null) return;
+    final xfile = await _cloudinaryService.pickImage();
+    if (xfile == null) return;
 
     setState(() {
       _isUploading = true;
     });
 
-    final url = await _cloudinaryService.uploadImageWithApiKey(file, folderName: "unatoto_employees");
+    final url = await _cloudinaryService.uploadImageWithApiKey(xfile, folderName: "unatoto_employees");
 
     setState(() {
       _isUploading = false;

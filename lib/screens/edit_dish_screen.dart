@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../services/cloudinary_service.dart';
 import '../services/dish_service.dart';
 import '../services/area_service.dart';
@@ -24,7 +25,7 @@ class _EditDishScreenState extends State<EditDishScreen> {
   final AreaService _areaService = AreaService();
 
   DishModel? _dish;
-  File? _selectedImageFile;
+  Uint8List? _selectedImageBytes;
   String? _uploadedImageUrl;
   bool _isUploading = false;
   bool _isSaving = false;
@@ -64,15 +65,16 @@ class _EditDishScreenState extends State<EditDishScreen> {
   }
 
   Future<void> _pickAndUploadImage() async {
-    final file = await _cloudinaryService.pickImage();
-    if (file == null) return;
+    final xfile = await _cloudinaryService.pickImage();
+    if (xfile == null) return;
 
+    final bytes = await xfile.readAsBytes();
     setState(() {
-      _selectedImageFile = file;
+      _selectedImageBytes = bytes;
       _isUploading = true;
     });
 
-    final url = await _cloudinaryService.uploadImageWithApiKey(file, folderName: "unatoto_dishes");
+    final url = await _cloudinaryService.uploadImageWithApiKey(xfile, folderName: "unatoto_dishes");
 
     setState(() {
       _isUploading = false;
@@ -196,10 +198,10 @@ class _EditDishScreenState extends State<EditDishScreen> {
                             ],
                           ),
                         )
-                      : _selectedImageFile != null
+                      : _selectedImageBytes != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(16),
-                              child: Image.file(_selectedImageFile!, fit: BoxFit.cover),
+                              child: Image.memory(_selectedImageBytes!, fit: BoxFit.cover),
                             )
                           : (_uploadedImageUrl != null && _uploadedImageUrl!.isNotEmpty)
                               ? ClipRRect(
