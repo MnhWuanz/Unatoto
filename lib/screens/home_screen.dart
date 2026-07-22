@@ -99,25 +99,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
-          if (isAdmin)
-            ElevatedButton.icon(
-              onPressed: () => Navigator.pushNamed(context, '/add-dish'),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text(
-                'Thêm Món',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-            ),
-          const SizedBox(width: 4),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Color(0xFF191C1D)),
             tooltip: 'Đăng xuất',
@@ -139,24 +120,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildAdminTab(primaryColor, isAdmin),
         ],
       ),
-
-      // 🛑 NÚT NỔI THÊM MÓN ĂN (FAB) 🛑
-      floatingActionButton: isAdmin
-          ? FloatingActionButton.extended(
-              onPressed: () => Navigator.pushNamed(context, '/add-dish'),
-              backgroundColor: primaryColor,
-              elevation: 4,
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text(
-                'Thêm Món Ăn',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-            )
-          : null,
 
       // 🛑 BOTTOM NAVIGATION BAR DÙNG CHUNG 🛑
       bottomNavigationBar: BottomNavigationBar(

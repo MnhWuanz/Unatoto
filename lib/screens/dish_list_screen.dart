@@ -1,10 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../services/dish_service.dart';
 import '../services/area_service.dart';
 import '../services/auth_service.dart';
 import '../models/dish_model.dart';
 import '../models/area_model.dart';
-import '../models/user_model.dart';
 
 class DishListScreen extends StatefulWidget {
   const DishListScreen({super.key});
@@ -52,18 +52,6 @@ class _DishListScreenState extends State<DishListScreen> {
           _currentAreaId == 'all' ? 'Tất Cả Thực Đơn' : 'Quầy: $_currentAreaName',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
-        actions: [
-          if (isAdmin) ...[
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline_rounded, color: primaryColor),
-              tooltip: 'Thêm Món Mới',
-              onPressed: () {
-                Navigator.pushNamed(context, '/add-dish');
-              },
-            ),
-            const SizedBox(width: 8),
-          ],
-        ],
       ),
       body: Column(
         children: [
@@ -175,274 +163,314 @@ class _DishListScreenState extends State<DishListScreen> {
                   }).toList();
                 }
 
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header title & count badge
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            _currentAreaId == 'all' ? 'Danh Sách Món' : 'Quầy $_currentAreaName',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF191C1D),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF3EC),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${dishes.length} món',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: primaryColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      if (dishes.isEmpty)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(32),
-                          margin: const EdgeInsets.only(top: 20),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Column(
+                          // Header title & count badge
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Icon(Icons.set_meal_outlined, size: 56, color: Colors.grey),
-                              const SizedBox(height: 12),
                               Text(
-                                _searchQuery.isNotEmpty
-                                    ? 'Không tìm thấy món phù hợp với "$_searchQuery"'
-                                    : 'Chưa có món nào trong quầy "$_currentAreaName"',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.grey, fontSize: 14),
-                              ),
-                              if (isAdmin) ...[
-                                const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: () {
-                                  Navigator.pushNamed(context, '/add-dish');
-                                },
-                                icon: const Icon(Icons.add),
-                                label: const Text('Thêm Món Mới'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                _currentAreaId == 'all' ? 'Danh Sách Món' : 'Quầy $_currentAreaName',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF191C1D),
                                 ),
                               ),
-                              ],
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF3EC),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${dishes.length} món',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryColor,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
-                        )
-                      else
-                        // 2-Column Grid matching Screenshot Design
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            childAspectRatio: 0.72,
-                            crossAxisSpacing: 14,
-                            mainAxisSpacing: 14,
-                          ),
-                          itemCount: dishes.length,
-                          itemBuilder: (context, index) {
-                            final dish = dishes[index];
-                            final isFav = _favoriteDishIds.contains(dish.id);
+                          const SizedBox(height: 14),
 
-                            return InkWell(
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  '/dish-detail',
-                                  arguments: dish,
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withAlpha(8),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
+                          if (dishes.isEmpty)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(32),
+                              margin: const EdgeInsets.only(top: 20),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Column(
+                                children: [
+                                  const Icon(Icons.set_meal_outlined, size: 56, color: Colors.grey),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    _searchQuery.isNotEmpty
+                                        ? 'Không tìm thấy món phù hợp với "$_searchQuery"'
+                                        : 'Chưa có món nào trong quầy "$_currentAreaName"',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: Colors.grey, fontSize: 14),
+                                  ),
+                                  if (isAdmin) ...[
+                                    const SizedBox(height: 16),
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        Navigator.pushNamed(context, '/add-dish');
+                                      },
+                                      icon: const Icon(Icons.add),
+                                      label: const Text('Thêm Món Mới'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: primaryColor,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      ),
                                     ),
                                   ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Dish Image & Status Pill + Heart Button
-                                    Stack(
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                                          child: dish.thumbnail.isNotEmpty
-                                              ? Image.network(
-                                                  dish.thumbnail,
-                                                  height: 125,
-                                                  width: double.infinity,
-                                                  fit: BoxFit.cover,
-                                                  errorBuilder: (context, error, stackTrace) => Container(
-                                                    height: 125,
-                                                    color: Colors.grey.shade200,
-                                                    child: const Icon(Icons.broken_image, color: Colors.grey),
-                                                  ),
-                                                )
-                                              : Container(
-                                                  height: 125,
-                                                  color: Colors.grey.shade200,
-                                                  child: const Icon(Icons.fastfood, size: 40, color: Colors.grey),
-                                                ),
-                                        ),
+                                ],
+                              ),
+                            )
+                          else
+                            // Responsive Multi-Column Grid matching reference design
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final double width = constraints.maxWidth;
+                                int crossAxisCount;
+                                double childAspectRatio;
 
-                                        // Status Pill (● Active / ● Tạm ngưng)
-                                        Positioned(
-                                          top: 8,
-                                          left: 8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: Colors.white.withAlpha(230),
-                                              borderRadius: BorderRadius.circular(12),
+                                if (width < 550) {
+                                  // Mobile: 1 product per row
+                                  crossAxisCount = 1;
+                                  childAspectRatio = 1.05;
+                                } else if (width < 900) {
+                                  // Tablet: 2 products per row
+                                  crossAxisCount = 2;
+                                  childAspectRatio = 0.92;
+                                } else if (width < 1250) {
+                                  // Desktop: 3 products per row
+                                  crossAxisCount = 3;
+                                  childAspectRatio = 0.88;
+                                } else {
+                                  // Large screen: 4 products per row
+                                  crossAxisCount = 4;
+                                  childAspectRatio = 0.85;
+                                }
+
+                                return GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    childAspectRatio: childAspectRatio,
+                                    crossAxisSpacing: 16,
+                                    mainAxisSpacing: 16,
+                                  ),
+                                  itemCount: dishes.length,
+                                  itemBuilder: (context, index) {
+                                    final dish = dishes[index];
+                                    final isFav = _favoriteDishIds.contains(dish.id);
+
+                                    return InkWell(
+                                      onTap: () {
+                                        Navigator.pushNamed(
+                                          context,
+                                          '/dish-detail',
+                                          arguments: dish,
+                                        );
+                                      },
+                                      borderRadius: BorderRadius.circular(18),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(18),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withOpacity(0.06),
+                                              blurRadius: 14,
+                                              offset: const Offset(0, 4),
                                             ),
-                                            child: Row(
+                                          ],
+                                          border: Border.all(color: Colors.grey.shade200),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            // 1. TOP DISH PHOTO WITH BADGES
+                                            Stack(
                                               children: [
-                                                Container(
-                                                  width: 6,
-                                                  height: 6,
-                                                  decoration: BoxDecoration(
-                                                    color: dish.isActive ? primaryColor : Colors.grey,
-                                                    shape: BoxShape.circle,
+                                                ClipRRect(
+                                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                                                  child: AspectRatio(
+                                                    aspectRatio: 1.65,
+                                                    child: dish.thumbnail.isNotEmpty
+                                                        ? Image.network(
+                                                            dish.thumbnail,
+                                                            fit: BoxFit.cover,
+                                                            errorBuilder: (context, error, stackTrace) => Container(
+                                                              color: Colors.grey.shade200,
+                                                              child: const Icon(Icons.fastfood, size: 40, color: Colors.grey),
+                                                            ),
+                                                          )
+                                                        : Container(
+                                                            color: Colors.grey.shade200,
+                                                            child: const Icon(Icons.fastfood, size: 40, color: Colors.grey),
+                                                          ),
                                                   ),
                                                 ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  dish.isActive ? 'Active' : 'Sold out',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: dish.isActive ? primaryColor : Colors.grey,
+
+                                                // Top-Left Badge: Dark translucent status pill
+                                                Positioned(
+                                                  top: 10,
+                                                  left: 10,
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xCC2C3238),
+                                                      borderRadius: BorderRadius.circular(12),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Container(
+                                                          width: 7,
+                                                          height: 7,
+                                                          decoration: BoxDecoration(
+                                                            color: dish.isActive ? const Color(0xFFFF5252) : Colors.grey,
+                                                            shape: BoxShape.circle,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 5),
+                                                        Text(
+                                                          dish.isActive ? 'Active' : 'Sold out',
+                                                          style: const TextStyle(
+                                                            fontSize: 11,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+
+                                                // Top-Right Favorite Heart Button
+                                                Positioned(
+                                                  top: 8,
+                                                  right: 8,
+                                                  child: InkWell(
+                                                    onTap: () {
+                                                      setState(() {
+                                                        if (isFav) {
+                                                          _favoriteDishIds.remove(dish.id);
+                                                        } else {
+                                                          _favoriteDishIds.add(dish.id);
+                                                        }
+                                                      });
+                                                    },
+                                                    child: CircleAvatar(
+                                                      radius: 16,
+                                                      backgroundColor: Colors.white.withOpacity(0.92),
+                                                      child: Icon(
+                                                        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                                        size: 18,
+                                                        color: isFav ? const Color(0xFFD32F2F) : const Color(0xFF5F6368),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                        ),
 
-                                        // Favorite Heart Button
-                                        Positioned(
-                                          top: 6,
-                                          right: 6,
-                                          child: InkWell(
-                                            onTap: () {
-                                              setState(() {
-                                                if (isFav) {
-                                                  _favoriteDishIds.remove(dish.id);
-                                                } else {
-                                                  _favoriteDishIds.add(dish.id);
-                                                }
-                                              });
-                                            },
-                                            child: CircleAvatar(
-                                              radius: 14,
-                                              backgroundColor: Colors.white.withAlpha(220),
-                                              child: Icon(
-                                                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                                size: 16,
-                                                color: isFav ? Colors.redAccent : Colors.grey,
+                                            // 2. CARD CONTENT
+                                            Expanded(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(14),
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          dish.name,
+                                                          style: const TextStyle(
+                                                            fontWeight: FontWeight.bold,
+                                                            fontSize: 16,
+                                                            color: Color(0xFF1A1D20),
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                        const SizedBox(height: 4),
+                                                        Text(
+                                                          dish.description.isEmpty
+                                                              ? 'Món ăn tươi ngon hấp dẫn chế biến theo công thức chuẩn Unatoto.'
+                                                              : dish.description,
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            color: Colors.grey.shade600,
+                                                            height: 1.35,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                        ),
+                                                      ],
+                                                    ),
+
+                                                    // 3. CARD FOOTER ROW
+                                                    Row(
+                                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                      children: [
+                                                        Text(
+                                                          'PREP: ${dish.prepTimeMinutes}M',
+                                                          style: const TextStyle(
+                                                            fontSize: 11,
+                                                            fontWeight: FontWeight.w900,
+                                                            color: Color(0xFFB02A00),
+                                                            letterSpacing: 0.5,
+                                                          ),
+                                                        ),
+                                                        Icon(
+                                                          Icons.arrow_forward_rounded,
+                                                          size: 18,
+                                                          color: Colors.grey.shade700,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-
-                                    // Content Info
-                                    Padding(
-                                      padding: const EdgeInsets.all(10),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            dish.name,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
-                                              color: Color(0xFF191C1D),
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            dish.description.isEmpty ? 'Chưa có mô tả' : dish.description,
-                                            style: const TextStyle(fontSize: 11, color: Colors.grey),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 8),
-
-                                          // Prep Pill Tag
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFFFF3EC),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                              '${dish.prepTimeMinutes} phút chế biến',
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.bold,
-                                                color: primaryColor,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                     ],
                   ),
-                );
+                ),
+              ),
+            );
               },
             ),
           ),
         ],
       ),
-      floatingActionButton: isAdmin
-          ? FloatingActionButton.extended(
-              backgroundColor: primaryColor,
-              onPressed: () {
-                Navigator.pushNamed(context, '/add-dish');
-              },
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text('Thêm Món', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            )
-          : null,
     );
   }
 }

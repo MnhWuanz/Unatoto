@@ -1,10 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/dish_model.dart';
 import '../models/recipe_step_model.dart';
 import '../models/dish_ingredient_model.dart';
 import '../services/dish_service.dart';
 import '../services/auth_service.dart';
-import '../models/user_model.dart';
 
 class DishDetailScreen extends StatefulWidget {
   const DishDetailScreen({super.key});
@@ -55,77 +55,105 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      body: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          // ------------------------------------------------------------------
-          // HERO DISH PHOTO WITH BACK & EDIT BUTTONS
-          // ------------------------------------------------------------------
-          SliverAppBar(
-            expandedHeight: 300,
-            pinned: true,
-            elevation: 0,
-            backgroundColor: primaryColor,
-            leading: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: CircleAvatar(
-                backgroundColor: Colors.white.withAlpha(220),
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF191C1D), size: 20),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ),
-            ),
-            actions: [
-              if (isAdmin)
-                Padding(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              // ------------------------------------------------------------------
+              // HERO DISH PHOTO WITH BLURRED FILL & FULL IMAGE VISIBILITY
+              // ------------------------------------------------------------------
+              SliverAppBar(
+                expandedHeight: 360,
+                pinned: true,
+                elevation: 0,
+                backgroundColor: primaryColor,
+                leading: Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: CircleAvatar(
                     backgroundColor: Colors.white.withAlpha(220),
                     child: IconButton(
-                      icon: const Icon(Icons.edit_outlined, color: Color(0xFF191C1D), size: 20),
-                      tooltip: 'Chỉnh sửa món ăn',
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/edit-dish', arguments: dish);
-                      },
+                      icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF191C1D), size: 20),
+                      onPressed: () => Navigator.pop(context),
                     ),
                   ),
                 ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  dish.thumbnail.isNotEmpty
-                      ? Image.network(
+                actions: [
+                  if (isAdmin)
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: CircleAvatar(
+                        backgroundColor: Colors.white.withAlpha(220),
+                        child: IconButton(
+                          icon: const Icon(Icons.edit_outlined, color: Color(0xFF191C1D), size: 20),
+                          tooltip: 'Chỉnh sửa món ăn',
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/edit-dish', arguments: dish);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (dish.thumbnail.isNotEmpty) ...[
+                        // 1. Blurred dominant background
+                        Image.network(
                           dish.thumbnail,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: Colors.grey.shade300,
-                            child: const Icon(Icons.fastfood, size: 80, color: Colors.grey),
+                          errorBuilder: (context, error, stackTrace) => Container(color: Colors.grey.shade300),
+                        ),
+                        // 2. Glass blur overlay
+                        ClipRect(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Container(
+                              color: Colors.black.withAlpha(100),
+                            ),
                           ),
-                        )
-                      : Container(
+                        ),
+                        // 3. Crisp centered full image (never cropped)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.network(
+                                dish.thumbnail,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ] else
+                        Container(
                           color: Colors.grey.shade300,
                           child: const Icon(Icons.fastfood, size: 80, color: Colors.grey),
                         ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withAlpha(40),
-                          Colors.transparent,
-                          Colors.black.withAlpha(80),
-                        ],
+
+                      // 4. Subtle top and bottom gradient overlay
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withAlpha(130),
+                              Colors.transparent,
+                              Colors.black.withAlpha(140),
+                            ],
+                            stops: const [0.0, 0.4, 1.0],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
 
           // ------------------------------------------------------------------
           // FLOATING DISH INFO CARD & PRIMARY ACTIONS
@@ -135,13 +163,12 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: [
-                  Transform.translate(
-                    offset: const Offset(0, -30),
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                  Container(
+                    margin: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withAlpha(12),
@@ -278,7 +305,6 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                         ],
                       ),
                     ),
-                  ),
 
                   // Description Card (if any)
                   if (dish.description.isNotEmpty) ...[
@@ -499,11 +525,23 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                                   const SizedBox(height: 12),
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(16),
-                                    child: Image.network(
-                                      step.image,
-                                      height: 190,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
+                                    child: AspectRatio(
+                                      aspectRatio: 1.6,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          Image.network(step.image, fit: BoxFit.cover),
+                                          ClipRect(
+                                            child: BackdropFilter(
+                                              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                              child: Container(color: Colors.black.withAlpha(60)),
+                                            ),
+                                          ),
+                                          Center(
+                                            child: Image.network(step.image, fit: BoxFit.contain),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -556,7 +594,9 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
           ),
         ],
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

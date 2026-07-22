@@ -9,26 +9,34 @@ class DishService {
 
   // ── READ ──────────────────────────────────────────────────────────────
 
-  // Lấy tất cả món ăn đang active
+  // Lấy tất cả món ăn trong hệ thống
   Stream<List<DishModel>> getAllDishes() {
-    return _firestore
-        .collection('dishes')
-        .where('is_active', isEqualTo: true)
-        .orderBy('created_at', descending: true)
-        .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => DishModel.fromFirestore(doc)).toList());
+    return _firestore.collection('dishes').snapshots().map((snapshot) {
+      final list = snapshot.docs.map((doc) => DishModel.fromFirestore(doc)).toList();
+      list.sort((a, b) {
+        final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime);
+      });
+      return list;
+    });
   }
 
   // Lấy danh sách món ăn theo Khu Vực (area_id)
   Stream<List<DishModel>> getDishesByArea(String areaId) {
-    return _firestore
-        .collection('dishes')
-        .where('is_active', isEqualTo: true)
-        .where('area_ids', arrayContains: areaId)
-        .snapshots()
-        .map((snapshot) =>
-            snapshot.docs.map((doc) => DishModel.fromFirestore(doc)).toList());
+    if (areaId == 'all') return getAllDishes();
+    return _firestore.collection('dishes').snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => DishModel.fromFirestore(doc))
+          .where((dish) => dish.areaIds.contains(areaId))
+          .toList();
+      list.sort((a, b) {
+        final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bTime.compareTo(aTime);
+      });
+      return list;
+    });
   }
 
   // Lấy 1 món ăn theo ID
