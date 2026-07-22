@@ -6,6 +6,8 @@ import 'services/area_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/add_dish_screen.dart';
+import 'screens/add_recipe_screen.dart';
+import 'screens/edit_recipe_screen.dart';
 import 'screens/edit_dish_screen.dart';
 import 'screens/recipe_step_editor_screen.dart';
 import 'screens/add_ingredient_screen.dart';
@@ -55,6 +57,8 @@ class MainApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/home': (context) => const HomeScreen(),
         '/add-dish': (context) => const AddDishScreen(),
+        '/add-recipe': (context) => const AddRecipeScreen(),
+        '/edit-recipe': (context) => const EditRecipeScreen(),
         '/edit-dish': (context) => const EditDishScreen(),
         '/recipe-step-editor': (context) => const RecipeStepEditorScreen(),
         '/add-ingredient': (context) => const AddIngredientScreen(),

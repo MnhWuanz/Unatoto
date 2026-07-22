@@ -48,10 +48,41 @@ class _DishListScreenState extends State<DishListScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF191C1D),
         elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/home');
+            }
+          },
+        ),
         title: Text(
           _currentAreaId == 'all' ? 'Tất Cả Thực Đơn' : 'Quầy: $_currentAreaName',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
+        actions: [
+          if (isAdmin)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/add-dish');
+                },
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Thêm Món Ăn'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryColor,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -99,15 +130,21 @@ class _DishListScreenState extends State<DishListScreen> {
                   stream: _areaService.getAreas(),
                   builder: (context, snapshot) {
                     final areas = snapshot.data ?? [];
-                    final allAreas = [
-                      AreaModel(id: 'all', name: 'Tất Cả'),
-                      ...areas,
-                    ];
+                    if (areas.isNotEmpty && (_currentAreaId == 'all' || _currentAreaId.isEmpty)) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && (_currentAreaId == 'all' || _currentAreaId.isEmpty)) {
+                          setState(() {
+                            _currentAreaId = areas.first.id;
+                            _currentAreaName = areas.first.name;
+                          });
+                        }
+                      });
+                    }
 
                     return SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: allAreas.map((area) {
+                        children: areas.map((area) {
                           final isSelected = _currentAreaId == area.id;
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -122,6 +159,10 @@ class _DishListScreenState extends State<DishListScreen> {
                               ),
                               onSelected: (selected) {
                                 if (selected) {
+                                  if (!_authService.canAccessArea(area.id)) {
+                                    _showNoPermissionDialog(context, area.name);
+                                    return;
+                                  }
                                   setState(() {
                                     _currentAreaId = area.id;
                                     _currentAreaName = area.name;
@@ -468,6 +509,39 @@ class _DishListScreenState extends State<DishListScreen> {
             );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showNoPermissionDialog(BuildContext context, String areaName) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: Colors.white,
+        icon: const Icon(Icons.lock_outline_rounded, color: Color(0xFFD32F2F), size: 48),
+        title: const Text(
+          'Không Có Quyền Truy Cập',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        content: Text(
+          'Tài khoản của bạn chưa được cấp quyền xem phân khu "$areaName".\nVui lòng liên hệ Admin để được phân chia khu vực.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF6B00),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+            ),
+            child: const Text('Đã hiểu', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

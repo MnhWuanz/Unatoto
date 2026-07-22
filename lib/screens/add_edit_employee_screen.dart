@@ -177,6 +177,16 @@ class _AddEditEmployeeScreenState extends State<AddEditEmployeeScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF191C1D),
         elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/home');
+            }
+          },
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -408,6 +418,12 @@ class _AddEditEmployeeScreenState extends State<AddEditEmployeeScreen> {
                         'prep_area',
                         'Khu vực chuẩn bị đồ',
                         'Chỉ là khu vực chuẩn bị đồ, không có trong quầy chế biến.',
+                        isAdminLoggedIn,
+                      ),
+                      _buildAccessCheckbox(
+                        'recipe_area',
+                        'Công thức chế biến',
+                        'Cho phép nhân viên xem danh sách các công thức và quy trình chế biến.',
                         isAdminLoggedIn,
                       ),
 

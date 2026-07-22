@@ -97,6 +97,16 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF191C1D),
         elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/home');
+            }
+          },
+        ),
       ),
       body: Column(
         children: [

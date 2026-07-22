@@ -1,14 +1,14 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../services/dish_service.dart';
 import '../services/area_service.dart';
 import '../services/ingredient_service.dart';
 import '../services/auth_service.dart';
-import '../services/cloudinary_service.dart';
+import '../services/recipe_service.dart';
 import '../models/dish_model.dart';
 import '../models/area_model.dart';
 import '../models/ingredient_model.dart';
+import '../models/recipe_model.dart';
 import '../models/user_model.dart';
+import 'edit_ingredient_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,14 +19,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  final DishService _dishService = DishService();
   final AreaService _areaService = AreaService();
   final IngredientService _ingredientService = IngredientService();
   final AuthService _authService = AuthService();
-  final CloudinaryService _cloudinaryService = CloudinaryService();
+  final RecipeService _recipeService = RecipeService();
 
   UserModel? _currentUser;
-  String _selectedAreaFilterId = 'all'; // 'all' hoặc areaId
+  final TextEditingController _recipeSearchController = TextEditingController();
+  String _recipeSearchQuery = '';
+  final Set<String> _favoriteDishIds = {};
 
   // Icon & màu cho 5 khu vực (theo thứ tự sort_order)
   final List<Map<String, dynamic>> _areaStyles = const [
@@ -115,8 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _currentIndex,
         children: [
           _buildHomeTab(primaryColor, isAdmin),
-          _buildDishesTab(primaryColor),
           _buildIngredientsTab(primaryColor, isAdmin),
+          _buildRecipesTab(primaryColor),
           _buildAdminTab(primaryColor, isAdmin),
         ],
       ),
@@ -139,14 +140,14 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Trang chủ',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_outlined),
-            activeIcon: Icon(Icons.menu_book_rounded),
-            label: 'Món ăn',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.eco_outlined),
             activeIcon: Icon(Icons.eco_rounded),
             label: 'Nguyên liệu',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.auto_stories_outlined),
+            activeIcon: Icon(Icons.auto_stories_rounded),
+            label: 'Công thức',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.admin_panel_settings_outlined),
@@ -167,29 +168,6 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(8),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: TextField(
-              decoration: InputDecoration(
-                icon: Icon(Icons.search_rounded, color: primaryColor),
-                hintText: 'Tìm kiếm món ăn, công thức, nguyên liệu...',
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
 
           // Section Title: Quầy Chế Biến & Khu Vực Chuẩn Bị Đồ
           const Text(
@@ -325,11 +303,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 24),
           ],
-          const SizedBox(height: 28),
 
-          // Live Firestore - TẤT CẢ MÓN ĂN
+          // ------------------------------------------------------------------
+          // SECTION: SỔ TAY CÔNG THỨC CHẾ BIẾN
+          // ------------------------------------------------------------------
+          const SizedBox(height: 12),
           const Text(
-            'Tất Cả Món Ăn (Mới Nhất)',
+            'Sổ Tay & Quy Trình Chế Biến',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -337,92 +317,86 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          _buildDishListView(_dishService.getAllDishes(), primaryColor),
+          InkWell(
+            onTap: () {
+              if (!_authService.canAccessArea('recipe_area')) {
+                _showNoPermissionDialog(context, 'Công thức chế biến');
+                return;
+              }
+              Navigator.pushNamed(
+                context,
+                '/dish-list',
+                arguments: {'id': 'recipe_area', 'name': 'Công thức chế biến'},
+              );
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(10),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3EC),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.menu_book_rounded,
+                      size: 32,
+                      color: Color(0xFFFF6B00),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Công Thức Chế Biến & Quy Trình',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF191C1D),
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Tra cứu công thức chuẩn, các bước định lượng và pro-tips',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: Colors.grey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
   }
 
   // --------------------------------------------------------------------------
-  // TAB 1: MÓN ĂN (Dishes List Content with Filter Chips)
-  // --------------------------------------------------------------------------
-  Widget _buildDishesTab(Color primaryColor) {
-    return Column(
-      children: [
-        // Area Filter Chips Header
-        StreamBuilder<List<AreaModel>>(
-          stream: _areaService.getAreas(),
-          builder: (context, snapshot) {
-            final areas = snapshot.data ?? [];
-            return Container(
-              height: 56,
-              color: Colors.white,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                children: [
-                  ChoiceChip(
-                    label: const Text('Tất cả'),
-                    selected: _selectedAreaFilterId == 'all',
-                    selectedColor: primaryColor,
-                    labelStyle: TextStyle(
-                      color: _selectedAreaFilterId == 'all'
-                          ? Colors.white
-                          : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    onSelected: (selected) {
-                      if (selected)
-                        setState(() => _selectedAreaFilterId = 'all');
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  ...areas.map((area) {
-                    final isSelected = _selectedAreaFilterId == area.id;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(area.name),
-                        selected: isSelected,
-                        selectedColor: primaryColor,
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : Colors.black87,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        onSelected: (selected) {
-                          if (selected)
-                            setState(() => _selectedAreaFilterId = area.id);
-                        },
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            );
-          },
-        ),
-
-        // Dishes List
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _buildDishListView(
-              _selectedAreaFilterId == 'all'
-                  ? _dishService.getAllDishes()
-                  : _dishService.getDishesByArea(_selectedAreaFilterId),
-              primaryColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // TAB 2: NGUYÊN LIỆU (Ingredients List Content)
+  // TAB 1: NGUYÊN LIỆU (Ingredients List Content)
   // --------------------------------------------------------------------------
   Widget _buildIngredientsTab(Color primaryColor, bool isAdmin) {
     return SingleChildScrollView(
@@ -604,198 +578,417 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // --------------------------------------------------------------------------
+  // TAB 3: CÔNG THỨC CHẾ BIẾN (Recipes Tab Content)
+  // --------------------------------------------------------------------------
+  Widget _buildRecipesTab(Color primaryColor) {
+    final bool isAdmin = _authService.isAdmin;
+    if (!_authService.canAccessArea('recipe_area')) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFEBEE),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 56,
+                  color: Color(0xFFD32F2F),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Chưa Được Cấp Quyền Tra Cứu Công Thức',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Tài khoản của bạn chưa được Admin phân chia quyền xem Sổ tay Công thức.\nVui lòng liên hệ Quản trị viên.',
+                style: TextStyle(fontSize: 13, color: Colors.grey),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        // Top Search Input & Add Recipe Action for Admin
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            children: [
+              if (_authService.isAdmin)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Danh Sách Công Thức Chế Biến',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF191C1D)),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pushNamed(context, '/add-recipe');
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Thêm Công Thức'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryColor,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              TextField(
+                controller: _recipeSearchController,
+                onChanged: (val) {
+                  setState(() {
+                    _recipeSearchQuery = val.trim().toLowerCase();
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: 'Tìm kiếm tên công thức, quy trình chế biến...',
+                  prefixIcon: Icon(Icons.search_rounded, color: primaryColor),
+                  suffixIcon: _recipeSearchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          onPressed: () {
+                            _recipeSearchController.clear();
+                            setState(() => _recipeSearchQuery = '');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: const Color(0xFFF3F4F5),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Stream of all recipes from 'recipes' collection
+        Expanded(
+          child: StreamBuilder<List<RecipeModel>>(
+            stream: _recipeService.getAllRecipes(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return Center(child: CircularProgressIndicator(color: primaryColor));
+              }
+
+              var recipes = snapshot.data ?? [];
+              if (_recipeSearchQuery.isNotEmpty) {
+                recipes = recipes
+                    .where((r) =>
+                        r.name.toLowerCase().contains(_recipeSearchQuery) ||
+                        r.description.toLowerCase().contains(_recipeSearchQuery))
+                    .toList();
+              }
+
+              if (recipes.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.auto_stories_rounded, size: 64, color: Colors.grey.shade300),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Chưa có công thức nào trong CSDL Công Thức',
+                        style: TextStyle(color: Colors.grey, fontSize: 15, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final double width = constraints.maxWidth;
+                    int crossAxisCount;
+                    double childAspectRatio;
+
+                    if (width < 550) {
+                      crossAxisCount = 1;
+                      childAspectRatio = 1.15;
+                    } else if (width < 900) {
+                      crossAxisCount = 2;
+                      childAspectRatio = 0.98;
+                    } else if (width < 1250) {
+                      crossAxisCount = 3;
+                      childAspectRatio = 0.92;
+                    } else {
+                      crossAxisCount = 4;
+                      childAspectRatio = 0.88;
+                    }
+
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        childAspectRatio: childAspectRatio,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                      ),
+                      itemCount: recipes.length,
+                      itemBuilder: (context, index) {
+                        final recipe = recipes[index];
+                        final isFav = _favoriteDishIds.contains(recipe.id);
+
+                        return InkWell(
+                          onTap: () {
+                            // Chuyển sang xem chi tiết công thức
+                            final dishAdapter = DishModel(
+                              id: recipe.id,
+                              name: recipe.name,
+                              description: recipe.description,
+                              thumbnail: recipe.thumbnail,
+                              isActive: recipe.isActive,
+                              prepTimeMinutes: 0,
+                              areaIds: const [],
+                              createdBy: recipe.createdBy,
+                            );
+                            Navigator.pushNamed(
+                              context,
+                              '/dish-detail',
+                              arguments: dishAdapter,
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(15),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // TOP PHOTO (NO STATUS BADGE, NO PREP TIME)
+                                Stack(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                                      child: AspectRatio(
+                                        aspectRatio: 1.65,
+                                        child: recipe.thumbnail.isNotEmpty
+                                            ? Image.network(
+                                                recipe.thumbnail,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (context, error, stackTrace) => Container(
+                                                  color: Colors.grey.shade200,
+                                                  child: const Icon(Icons.menu_book_rounded, size: 40, color: Colors.grey),
+                                                ),
+                                              )
+                                            : Container(
+                                                color: Colors.grey.shade200,
+                                                child: const Icon(Icons.menu_book_rounded, size: 40, color: Colors.grey),
+                                              ),
+                                      ),
+                                    ),
+
+                                    // Top-Right Action Buttons (Delete for Admin + Favorite Heart)
+                                    Positioned(
+                                      top: 8,
+                                      right: 8,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isAdmin) ...[
+                                            InkWell(
+                                              onTap: () async {
+                                                final confirm = await showDialog<bool>(
+                                                  context: context,
+                                                  builder: (ctx) => AlertDialog(
+                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                                    title: const Text('Xác nhận xóa công thức', style: TextStyle(fontWeight: FontWeight.bold)),
+                                                    content: Text('Bạn có chắc muốn xóa công thức "${recipe.name}"?'),
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () => Navigator.pop(ctx, false),
+                                                        child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
+                                                      ),
+                                                      ElevatedButton(
+                                                        style: ElevatedButton.styleFrom(
+                                                          backgroundColor: Colors.red,
+                                                          foregroundColor: Colors.white,
+                                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                                        ),
+                                                        onPressed: () => Navigator.pop(ctx, true),
+                                                        child: const Text('Xóa'),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                                if (confirm == true) {
+                                                  await _recipeService.deleteRecipe(recipe.id);
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(context).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text('Đã xóa công thức "${recipe.name}"'),
+                                                        backgroundColor: Colors.red,
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                              child: CircleAvatar(
+                                                radius: 16,
+                                                backgroundColor: Colors.red.withAlpha(220),
+                                                child: const Icon(
+                                                  Icons.delete_outline_rounded,
+                                                  size: 18,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          InkWell(
+                                            onTap: () {
+                                              setState(() {
+                                                if (isFav) {
+                                                  _favoriteDishIds.remove(recipe.id);
+                                                } else {
+                                                  _favoriteDishIds.add(recipe.id);
+                                                }
+                                              });
+                                            },
+                                            child: CircleAvatar(
+                                              radius: 16,
+                                              backgroundColor: Colors.white.withAlpha(235),
+                                              child: Icon(
+                                                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                                size: 18,
+                                                color: isFav ? const Color(0xFFD32F2F) : const Color(0xFF5F6368),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                // CARD CONTENT
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              recipe.name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                                color: Color(0xFF1A1D20),
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              recipe.description.isEmpty
+                                                  ? 'Công thức chế biến và định lượng chuẩn Unatoto.'
+                                                  : recipe.description,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.grey.shade600,
+                                                height: 1.35,
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+
+                                        // FOOTER BUTTON: "Xem Công Thức →"
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Icon(Icons.auto_stories_rounded, size: 14, color: primaryColor),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  'Xem Công Thức',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: primaryColor,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 18,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --------------------------------------------------------------------------
   // DIALOG CHỈNH SỬA NGUYÊN LIỆU (DÀNH CHO ADMIN)
   // --------------------------------------------------------------------------
   void _showEditIngredientDialog(BuildContext context, IngredientModel item) {
-    const primaryColor = Color(0xFFFF6B00);
-    final nameController = TextEditingController(text: item.name);
-    final unitController = TextEditingController(text: item.unit);
-    final weightController = TextEditingController(text: item.weight);
-
-    Uint8List? newImageBytes;
-    String? newImageUrl = item.image;
-    bool isUploading = false;
-    bool isSaving = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> pickNewImage() async {
-              final xfile = await _cloudinaryService.pickImage();
-              if (xfile == null) return;
-
-              final bytes = await xfile.readAsBytes();
-              setDialogState(() {
-                newImageBytes = bytes;
-                isUploading = true;
-              });
-
-              final url = await _cloudinaryService.uploadImageWithApiKey(
-                xfile,
-                folderName: "unatoto_ingredients",
-              );
-
-              setDialogState(() {
-                isUploading = false;
-                newImageUrl = url;
-              });
-            }
-
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: const Text(
-                'Chỉnh Sửa Nguyên Liệu',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: pickNewImage,
-                      child: Container(
-                        height: 120,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F4F5),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: isUploading
-                            ? Center(
-                                child: CircularProgressIndicator(
-                                  color: primaryColor,
-                                ),
-                              )
-                            : newImageBytes != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.memory(
-                                  newImageBytes!,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : (newImageUrl != null && newImageUrl!.isNotEmpty)
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.network(
-                                  newImageUrl!,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.add_a_photo_outlined,
-                                    color: primaryColor,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    'Đổi ảnh nguyên liệu',
-                                    style: TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: nameController,
-                      decoration: InputDecoration(
-                        labelText: 'Tên nguyên liệu *',
-                        filled: true,
-                        fillColor: const Color(0xFFF3F4F5),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: unitController,
-                      decoration: InputDecoration(
-                        labelText: 'Đơn vị đóng gói (VD: bịch, chai, hộp)',
-                        filled: true,
-                        fillColor: const Color(0xFFF3F4F5),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: weightController,
-                      decoration: InputDecoration(
-                        labelText: 'Trọng lượng / Định lượng (VD: 500g, 1L)',
-                        filled: true,
-                        fillColor: const Color(0xFFF3F4F5),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text(
-                    'Hủy',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final name = nameController.text.trim();
-                          if (name.isEmpty) return;
-
-                          setDialogState(() => isSaving = true);
-                          try {
-                            await _ingredientService.updateIngredient(
-                              ingredientId: item.id,
-                              name: name,
-                              image: newImageUrl ?? '',
-                              unit: unitController.text.trim(),
-                              weight: weightController.text.trim(),
-                            );
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                              ScaffoldMessenger.of(dialogContext).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Đã cập nhật nguyên liệu!'),
-                                  backgroundColor: Color(0xFF4CAF50),
-                                ),
-                              );
-                            }
-                          } finally {
-                            setDialogState(() => isSaving = false);
-                          }
-                        },
-                  child: const Text('LƯU'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditIngredientScreen(ingredient: item),
+      ),
     );
   }
 
@@ -886,95 +1079,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Helper Widget dựng ListView danh sách Món ăn
-  Widget _buildDishListView(
-    Stream<List<DishModel>> stream,
-    Color primaryColor,
-  ) {
-    return StreamBuilder<List<DishModel>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: CircularProgressIndicator(color: primaryColor));
-        }
-        final dishes = snapshot.data ?? [];
-        if (dishes.isEmpty) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Center(
-              child: Text(
-                'Chưa có món ăn nào',
-                style: TextStyle(color: Colors.grey),
-              ),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: dishes.length,
-          itemBuilder: (context, index) {
-            final dish = dishes[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 1,
-              child: ListTile(
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: dish.thumbnail.isNotEmpty
-                      ? Image.network(
-                          dish.thumbnail,
-                          width: 50,
-                          height: 50,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                width: 50,
-                                height: 50,
-                                color: Colors.grey.shade200,
-                                child: const Icon(
-                                  Icons.broken_image,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                        )
-                      : Container(
-                          width: 50,
-                          height: 50,
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.fastfood, color: Colors.grey),
-                        ),
-                ),
-                title: Text(
-                  dish.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  dish.description.isEmpty ? 'Chưa có mô tả' : dish.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.pushNamed(context, '/dish-detail', arguments: dish);
-                },
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   // Helper Widget dựng Card Khu vực có ảnh nền
   Widget _buildAreaCard(
     AreaModel area,
@@ -989,6 +1093,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return InkWell(
           onTap: () {
+            if (!_authService.canAccessArea(area.id)) {
+              _showNoPermissionDialog(context, area.name);
+              return;
+            }
             Navigator.pushNamed(
               context,
               '/dish-list',
@@ -1111,6 +1219,39 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _showNoPermissionDialog(BuildContext context, String areaName) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: Colors.white,
+        icon: const Icon(Icons.lock_outline_rounded, color: Color(0xFFD32F2F), size: 48),
+        title: const Text(
+          'Không Có Quyền Truy Cập',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        content: Text(
+          'Tài khoản của bạn chưa được cấp quyền xem phân khu "$areaName".\nVui lòng liên hệ Admin để được phân chia khu vực.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF6B00),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+            ),
+            child: const Text('Đã hiểu', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
     );
   }
 }

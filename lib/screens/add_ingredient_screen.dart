@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../services/cloudinary_service.dart';
 import '../services/ingredient_service.dart';
 
@@ -96,6 +95,16 @@ class _AddIngredientScreenState extends State<AddIngredientScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF191C1D),
         elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/home');
+            }
+          },
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

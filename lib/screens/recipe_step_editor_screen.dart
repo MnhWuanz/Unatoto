@@ -149,6 +149,16 @@ class _RecipeStepEditorScreenState extends State<RecipeStepEditorScreen> {
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF191C1D),
         elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/home');
+            }
+          },
+        ),
         title: const Text('Biên Tập Các Bước Chế Biến', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         centerTitle: true,
         actions: [

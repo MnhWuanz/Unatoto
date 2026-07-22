@@ -196,6 +196,31 @@ class DishService {
     });
   }
 
+  // Xóa cứng món ăn (xóa hẳn khỏi Firestore)
+  Future<void> deleteDish(String dishId) async {
+    // Xóa các sub-collections trước
+    final steps = await _firestore
+        .collection('dishes')
+        .doc(dishId)
+        .collection('recipe_steps')
+        .get();
+    for (final doc in steps.docs) {
+      await doc.reference.delete();
+    }
+
+    final dishIngredients = await _firestore
+        .collection('dishes')
+        .doc(dishId)
+        .collection('dish_ingredients')
+        .get();
+    for (final doc in dishIngredients.docs) {
+      await doc.reference.delete();
+    }
+
+    // Xóa document món ăn
+    await _firestore.collection('dishes').doc(dishId).delete();
+  }
+
   // Xóa bước chế biến
   Future<void> deleteRecipeStep({
     required String dishId,
@@ -220,6 +245,34 @@ class DishService {
         .collection('dish_ingredients')
         .doc(ingredientId)
         .delete();
+  }
+
+  // Thay thế toàn bộ bước chế biến của 1 món
+  Future<void> replaceAllRecipeSteps(
+    String dishId,
+    List<RecipeStepModel> newSteps,
+  ) async {
+    final snapshot = await _firestore
+        .collection('dishes')
+        .doc(dishId)
+        .collection('recipe_steps')
+        .get();
+    for (final doc in snapshot.docs) {
+      await doc.reference.delete();
+    }
+
+    for (int i = 0; i < newSteps.length; i++) {
+      final s = newSteps[i];
+      await addRecipeStep(
+        dishId: dishId,
+        stepNumber: i + 1,
+        title: s.title,
+        description: s.description,
+        image: s.image,
+        timeMinutes: s.timeMinutes,
+        proTip: s.proTip,
+      );
+    }
   }
 
   // ── HISTORY ────────────────────────────────────────────────────────────

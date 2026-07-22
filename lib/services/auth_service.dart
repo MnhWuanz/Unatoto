@@ -11,6 +11,14 @@ class AuthService {
   UserModel? get currentUser => _currentUser;
   bool get isAdmin => _currentUser?.role == UserRole.admin;
 
+  // Kiểm tra tài khoản hiện tại có quyền xem phân khu hay không
+  bool canAccessArea(String areaId) {
+    if (_currentUser == null) return false;
+    if (_currentUser!.role == UserRole.admin) return true;
+    if (areaId == 'all') return true;
+    return _currentUser!.accessAreas.contains(areaId);
+  }
+
   // Hash mật khẩu bằng SHA-256
   String _hashPassword(String password) {
     return sha256.convert(utf8.encode(password)).toString();

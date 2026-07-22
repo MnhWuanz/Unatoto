@@ -29,15 +29,355 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
     return '$hour:$minute - $day/$month/$year';
   }
 
-  void _scrollToRecipeSteps() {
-    final context = _recipeSectionKey.currentContext;
-    if (context != null) {
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    }
+  void _showPreparationStepsModal(BuildContext context, DishModel dish) {
+    const primaryColor = Color(0xFFFF6B00);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.92,
+        minChildSize: 0.5,
+        maxChildSize: 1.0,
+        builder: (_, scrollController) => Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF1A1A2E),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            children: [
+              // Handle bar
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(80),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withAlpha(30),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: primaryColor.withAlpha(80)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.menu_book_rounded, color: primaryColor, size: 14),
+                          SizedBox(width: 6),
+                          Text(
+                            'QUY TRÌNH CHẾBIẾN',
+                            style: TextStyle(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Dish name & time summary
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dish.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 22,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white.withAlpha(30)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.timer_outlined, color: primaryColor, size: 14),
+                              const SizedBox(width: 5),
+                              Text(
+                                '${dish.prepTimeMinutes} phút tổng',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        StreamBuilder<List<RecipeStepModel>>(
+                          stream: _dishService.getRecipeSteps(dish.id),
+                          builder: (context, snapshot) {
+                            final count = snapshot.data?.length ?? 0;
+                            if (count == 0) return const SizedBox();
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withAlpha(15),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.white.withAlpha(30)),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.format_list_numbered_rounded, color: Colors.white54, size: 14),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '$count bước',
+                                    style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              Divider(color: Colors.white.withAlpha(20), height: 1),
+
+              // Steps List
+              Expanded(
+                child: StreamBuilder<List<RecipeStepModel>>(
+                  stream: _dishService.getRecipeSteps(dish.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator(color: primaryColor));
+                    }
+                    final steps = snapshot.data ?? [];
+                    if (steps.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.menu_book_outlined, size: 64, color: Colors.white.withAlpha(60)),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Chưa có quy trình chế biến.',
+                              style: TextStyle(color: Colors.white.withAlpha(100), fontSize: 15),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+                      itemCount: steps.length,
+                      itemBuilder: (context, index) {
+                        final step = steps[index];
+                        final isLast = index == steps.length - 1;
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Timeline column
+                              SizedBox(
+                                width: 32,
+                                child: Column(
+                                  children: [
+                                    // Circle number
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: const BoxDecoration(
+                                        color: primaryColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          '${step.stepNumber}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    // Line connector
+                                    if (!isLast)
+                                      Expanded(
+                                        child: Container(
+                                          width: 2,
+                                          margin: const EdgeInsets.symmetric(vertical: 4),
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                primaryColor.withAlpha(180),
+                                                primaryColor.withAlpha(30),
+                                              ],
+                                            ),
+                                            borderRadius: BorderRadius.circular(1),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+
+                              // Step content
+                              Expanded(
+                                child: Container(
+                                  margin: EdgeInsets.only(bottom: isLast ? 0 : 24),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // Step image (if available)
+                                      if (step.image.isNotEmpty)
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(16),
+                                          child: Image.network(
+                                            step.image,
+                                            width: double.infinity,
+                                            height: 180,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (ctx, err, st) => const SizedBox(),
+                                          ),
+                                        ),
+                                      if (step.image.isNotEmpty) const SizedBox(height: 12),
+
+                                      // Title + time row
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              step.title,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 17,
+                                              ),
+                                            ),
+                                          ),
+                                          if (step.timeMinutes > 0) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white.withAlpha(12),
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(color: Colors.white.withAlpha(25)),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(Icons.timer_outlined, color: primaryColor, size: 12),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    '${step.timeMinutes}m',
+                                                    style: const TextStyle(
+                                                      color: primaryColor,
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+
+                                      // Description
+                                      if (step.description.isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          step.description,
+                                          style: TextStyle(
+                                            color: Colors.white.withAlpha(180),
+                                            fontSize: 14,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                      ],
+
+                                      // Pro Tip
+                                      if (step.proTip.isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFF6B00).withAlpha(15),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: const Color(0xFFFF6B00).withAlpha(40),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Text('💡 ', style: TextStyle(fontSize: 14)),
+                                              Expanded(
+                                                child: Text(
+                                                  step.proTip,
+                                                  style: const TextStyle(
+                                                    color: primaryColor,
+                                                    fontSize: 12,
+                                                    fontStyle: FontStyle.italic,
+                                                    height: 1.4,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+
+                                      const SizedBox(height: 4),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -76,12 +416,18 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                     backgroundColor: Colors.white.withAlpha(220),
                     child: IconButton(
                       icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF191C1D), size: 20),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () {
+                        if (Navigator.canPop(context)) {
+                          Navigator.pop(context);
+                        } else {
+                          Navigator.pushReplacementNamed(context, '/home');
+                        }
+                      },
                     ),
                   ),
                 ),
                 actions: [
-                  if (isAdmin)
+                  if (isAdmin) ...[
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: CircleAvatar(
@@ -95,6 +441,60 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                         ),
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 8, right: 8),
+                      child: CircleAvatar(
+                        backgroundColor: Colors.red.withAlpha(220),
+                        child: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
+                          tooltip: 'Xóa món ăn',
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                title: const Text('Xác nhận xóa', style: TextStyle(fontWeight: FontWeight.bold)),
+                                content: Text(
+                                  'Bạn có chắc muốn xóa món "${dish.name}"? Hành động này không thể hoàn tác.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
+                                  ),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    child: const Text('Xóa'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true && context.mounted) {
+                              await _dishService.deleteDish(dish.id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Đã xóa món "${dish.name}"'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                                if (Navigator.canPop(context)) {
+                                  Navigator.pop(context);
+                                } else {
+                                  Navigator.pushReplacementNamed(context, '/home');
+                                }
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
                 flexibleSpace: FlexibleSpaceBar(
                   background: Stack(
@@ -256,9 +656,9 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                           // View Recipe Steps Button
                           SizedBox(
                             width: double.infinity,
-                            height: 48,
+                            height: 52,
                             child: ElevatedButton.icon(
-                              onPressed: _scrollToRecipeSteps,
+                              onPressed: () => _showPreparationStepsModal(context, dish),
                               icon: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 20),
                               label: const Text(
                                 'Xem Quy Trình Chế Biến',
@@ -266,7 +666,8 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryColor,
-                                elevation: 0,
+                                elevation: 2,
+                                shadowColor: primaryColor.withAlpha(80),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               ),
                             ),
@@ -333,6 +734,14 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                         'Nguyên Liệu Chính & Định Lượng',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF191C1D)),
                       ),
+                      if (isAdmin)
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/edit-dish', arguments: dish);
+                          },
+                          icon: const Icon(Icons.edit, size: 16, color: primaryColor),
+                          label: const Text('Chỉnh Sửa', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -424,14 +833,39 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                       ),
                       if (isAdmin)
                         TextButton.icon(
-                        onPressed: () {
-                          Navigator.pushNamed(context, '/recipe-step-editor', arguments: {
-                            'dishName': dish.name,
-                          });
-                        },
-                        icon: const Icon(Icons.edit, size: 16, color: primaryColor),
-                        label: const Text('Chỉnh Sửa Quy Trình', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
-                      ),
+                          onPressed: () async {
+                            final steps = await _dishService.getRecipeSteps(dish.id).first;
+                            if (!context.mounted) return;
+                            final result = await Navigator.pushNamed(
+                              context,
+                              '/recipe-step-editor',
+                              arguments: {
+                                'dishName': dish.name,
+                                'steps': steps,
+                              },
+                            );
+
+                            if (result is List<RecipeStepModel> && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Đang lưu quy trình chế biến...'),
+                                  duration: Duration(seconds: 1),
+                                ),
+                              );
+                              await _dishService.replaceAllRecipeSteps(dish.id, result);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Đã cập nhật quy trình chế biến thành công!'),
+                                    backgroundColor: Color(0xFF4CAF50),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.edit, size: 16, color: primaryColor),
+                          label: const Text('Chỉnh Sửa Quy Trình', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold)),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
