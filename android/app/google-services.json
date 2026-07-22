@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1062422990092",
+    "project_id": "unatoto-b0e69",
+    "storage_bucket": "unatoto-b0e69.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1062422990092:android:fce9f91b4228acc4864d29",
+        "android_client_info": {
+          "package_name": "com.company.unatoto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiDAyygqMpINy7Ye2Hgy1w8jUBxpzG4EY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
